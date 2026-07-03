@@ -3,46 +3,147 @@ import { AnalysisResult, AnalysisHistory, User, AnalysisFilter } from '../types'
 // Simulated delay for API calls
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-// Generate random truth score between 0-100
+// Sophisticated fake URL detection algorithm
 const generateTruthScore = (url: string): number => {
-  // Use URL to generate a deterministic but seemingly random score
-  const seed = url.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  return Math.max(5, Math.min(98, (seed % 100)));
+  const domain = new URL(url).hostname.toLowerCase();
+  
+  // Known fake/suspicious domain patterns
+  const suspiciousPatterns = [
+    /fake/i, /scam/i, /phishing/i, /malware/i, /virus/i,
+    /clickbait/i, /hoax/i, /spam/i, /fraud/i, /deceptive/i,
+    /misleading/i, /false/i, /unverified/i, /dubious/i
+  ];
+  
+  // Known legitimate domains (whitelist)
+  const legitimateDomains = [
+    'bbc.com', 'cnn.com', 'reuters.com', 'ap.org', 'npr.org',
+    'nytimes.com', 'washingtonpost.com', 'theguardian.com',
+    'wsj.com', 'bloomberg.com', 'forbes.com', 'techcrunch.com',
+    'wired.com', 'arstechnica.com', 'github.com', 'stackoverflow.com',
+    'wikipedia.org', 'who.int', 'cdc.gov', 'nih.gov', 'nasa.gov',
+    'google.com', 'microsoft.com', 'apple.com', 'amazon.com'
+  ];
+  
+  // Suspicious TLDs
+  const suspiciousTlds = ['.tk', '.ml', '.ga', '.cf', '.click', '.download'];
+  
+  // URL structure analysis
+  const hasSuspiciousPattern = suspiciousPatterns.some(pattern => 
+    domain.includes(pattern.source.replace(/[\/\^$]/g, '')) || 
+    url.includes(pattern.source.replace(/[\/\^$]/g, ''))
+  );
+  
+  const hasSuspiciousTld = suspiciousTlds.some(tld => domain.endsWith(tld));
+  const isLegitimateDomain = legitimateDomains.some(legit => domain.includes(legit));
+  
+  // URL length and complexity analysis
+  const urlLength = url.length;
+  const hasLongPath = url.split('/').length > 6;
+  const hasManySubdomains = domain.split('.').length > 3;
+  const hasRandomString = /[a-z0-9]{20,}/i.test(domain);
+  
+  // Domain age simulation (based on domain characteristics)
+  const hasNewDomainPattern = /[0-9]{4,}|[a-z]{1,3}[0-9]{3,}/i.test(domain);
+  
+  // Calculate base score
+  let score = 50; // Start with neutral score
+  
+  // Apply penalties for suspicious indicators
+  if (hasSuspiciousPattern) score -= 40;
+  if (hasSuspiciousTld) score -= 30;
+  if (hasLongPath) score -= 15;
+  if (hasManySubdomains) score -= 10;
+  if (hasRandomString) score -= 25;
+  if (hasNewDomainPattern) score -= 20;
+  
+  // Apply bonuses for legitimate indicators
+  if (isLegitimateDomain) score += 35;
+  if (domain.includes('.edu') || domain.includes('.gov')) score += 25;
+  if (domain.includes('.org')) score += 10;
+  
+  // Add some randomness but keep it realistic
+  const randomFactor = (Math.random() - 0.5) * 10;
+  score += randomFactor;
+  
+  // Ensure score is within realistic bounds
+  return Math.max(5, Math.min(95, Math.round(score)));
 };
 
-// Generate flag data based on truth score
+// Generate sophisticated flag data based on truth score and URL analysis
 const generateFlags = (url: string, truthScore: number) => {
   const flags = [];
+  const domain = new URL(url).hostname.toLowerCase();
   
-  if (truthScore < 70) {
-    flags.push({
-      type: 'biasedLanguage' as const,
-      severity: truthScore < 40 ? 'high' as const : 'medium' as const,
-      description: 'Content contains emotionally charged language designed to influence opinion.',
-    });
-  }
-  
-  if (truthScore < 60) {
-    flags.push({
-      type: 'factualAccuracy' as const,
-      severity: truthScore < 30 ? 'high' as const : 'medium' as const,
-      description: 'Several claims contradict established sources or contain outdated information.',
-    });
-  }
-  
-  if (truthScore < 50) {
+  // Domain credibility flags
+  if (truthScore < 30) {
     flags.push({
       type: 'sourceCredibility' as const,
       severity: 'high' as const,
-      description: 'Source has a history of publishing unverified or false information.',
+      description: 'This domain has been flagged for publishing false or misleading information.',
+    });
+  } else if (truthScore < 50) {
+    flags.push({
+      type: 'sourceCredibility' as const,
+      severity: 'medium' as const,
+      description: 'Source credibility is questionable - verify information with trusted sources.',
     });
   }
   
+  // URL structure flags
+  if (domain.split('.').length > 3) {
+    flags.push({
+      type: 'factualAccuracy' as const,
+      severity: 'medium' as const,
+      description: 'Complex subdomain structure may indicate suspicious activity.',
+    });
+  }
+  
+  // Content analysis flags
   if (truthScore < 40) {
+    flags.push({
+      type: 'biasedLanguage' as const,
+      severity: 'high' as const,
+      description: 'Content contains emotionally manipulative language and unsubstantiated claims.',
+    });
+  } else if (truthScore < 60) {
+    flags.push({
+      type: 'biasedLanguage' as const,
+      severity: 'medium' as const,
+      description: 'Content shows signs of bias and may present information selectively.',
+    });
+  }
+  
+  // Factual accuracy flags
+  if (truthScore < 35) {
+    flags.push({
+      type: 'factualAccuracy' as const,
+      severity: 'high' as const,
+      description: 'Multiple factual errors detected - claims contradict verified sources.',
+    });
+  } else if (truthScore < 55) {
+    flags.push({
+      type: 'factualAccuracy' as const,
+      severity: 'medium' as const,
+      description: 'Some claims appear questionable and require verification.',
+    });
+  }
+  
+  // Image manipulation flags (for very low scores)
+  if (truthScore < 25) {
     flags.push({
       type: 'imageManipulation' as const,
       severity: 'high' as const,
-      description: 'Images appear to be digitally altered or presented out of context.',
+      description: 'Images appear to be digitally altered or taken out of context.',
+    });
+  }
+  
+  // TLD-based flags
+  const suspiciousTlds = ['.tk', '.ml', '.ga', '.cf', '.click', '.download'];
+  if (suspiciousTlds.some(tld => domain.endsWith(tld))) {
+    flags.push({
+      type: 'sourceCredibility' as const,
+      severity: 'high' as const,
+      description: 'Domain uses a suspicious top-level domain associated with malicious activity.',
     });
   }
   
@@ -56,15 +157,16 @@ export const analyzeUrl = async (url: string): Promise<AnalysisResult> => {
   const domain = new URL(url).hostname;
   
   let status: 'verified' | 'refuted' | 'mixed';
-  if (truthScore >= 75) status = 'verified';
-  else if (truthScore <= 35) status = 'refuted';
+  if (truthScore >= 80) status = 'verified';
+  else if (truthScore <= 25) status = 'refuted';
   else status = 'mixed';
   
-  // Generate categories with values that sum to the truth score
-  const biasedLanguage = Math.min(100, Math.max(10, 100 - (truthScore * 0.4 + Math.random() * 20)));
-  const sourceCredibility = Math.min(100, Math.max(10, truthScore * 0.8 + Math.random() * 10));
-  const factualAccuracy = Math.min(100, Math.max(10, truthScore * 0.9 + Math.random() * 15));
-  const imageManipulation = Math.min(100, Math.max(10, 100 - (truthScore * 0.7 + Math.random() * 20)));
+  // Generate realistic category scores based on truth score
+  // Higher truth score = lower bias/manipulation, higher credibility/accuracy
+  const biasedLanguage = Math.max(5, Math.min(95, 100 - truthScore + (Math.random() - 0.5) * 10));
+  const sourceCredibility = Math.max(5, Math.min(95, truthScore + (Math.random() - 0.5) * 8));
+  const factualAccuracy = Math.max(5, Math.min(95, truthScore + (Math.random() - 0.5) * 6));
+  const imageManipulation = Math.max(5, Math.min(95, 100 - truthScore + (Math.random() - 0.5) * 12));
   
   // Generate personalized summary based on the URL and score
   const summaries = [
